@@ -1,42 +1,76 @@
 version: 2
 updates:
+  # 1. npm packages & CVE security updates (React, Three.js, Vite, Playwright, etc.)
   - package-ecosystem: npm
     directory: /
     schedule:
       interval: weekly
-    open-pull-requests-limit: 3
+      day: monday
+      time: "08:00"
+      timezone: "Europe/Warsaw"
+    open-pull-requests-limit: 5
     labels:
       - dependencies
+      - security
+    commit-message:
+      prefix: "chore(deps)"
     groups:
       security-updates:
         applies-to: security-updates
-        patterns:
-          - "*"
-      major-updates:
-        applies-to: version-updates
-        update-types:
-          - major
         patterns:
           - "*"
       three:
         patterns:
           - three
           - "@react-three/*"
-      dev-tools:
-        dependency-type: development
-        update-types:
-          - minor
-          - patch
       react:
         patterns:
           - react
           - react-dom
           - "@types/react"
           - "@types/react-dom"
+      dev-tools:
+        dependency-type: development
+        update-types:
+          - minor
+          - patch
+      major-updates:
+        applies-to: version-updates
+        update-types:
+          - major
+        patterns:
+          - "*"
 
+  # 2. Docker base images (node:24-alpine & nginxinc/nginx-unprivileged:alpine)
+  - package-ecosystem: docker
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: "08:00"
+      timezone: "Europe/Warsaw"
+    open-pull-requests-limit: 2
+    labels:
+      - dependencies
+      - docker
+    commit-message:
+      prefix: "chore(docker)"
+
+  # 3. GitHub Actions workflow dependencies (grouped cleanly)
   - package-ecosystem: github-actions
     directory: /
     schedule:
       interval: weekly
+      day: monday
+      time: "08:00"
+      timezone: "Europe/Warsaw"
+    open-pull-requests-limit: 2
     labels:
       - dependencies
+      - ci
+    commit-message:
+      prefix: "chore(ci)"
+    groups:
+      github-actions:
+        patterns:
+          - "*"

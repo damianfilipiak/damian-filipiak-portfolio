@@ -9,40 +9,71 @@ function useCmdHistory() {
       const parsed = JSON.parse(raw);
       if (parsed.expires && Date.now() > parsed.expires) return [];
       return parsed.value || [];
-    } catch { return []; }
+    } catch {
+      return [];
+    }
   });
 
-  const save = (val) => {
-    try {
-      localStorage.setItem('nettk_terminal_history', JSON.stringify({
-        value: val,
-        expires: Date.now() + 30 * 24 * 60 * 60 * 1000
-      }));
-    } catch {}
-    setHistory(val);
-  };
+  const save = useCallback((updater) => {
+    setHistory((prev) => {
+      const next = typeof updater === 'function' ? updater(prev) : updater;
+      try {
+        localStorage.setItem(
+          'nettk_terminal_history',
+          JSON.stringify({
+            value: next,
+            expires: Date.now() + 30 * 24 * 60 * 60 * 1000,
+          })
+        );
+      } catch {
+        // Ignore storage errors
+      }
+      return next;
+    });
+  }, []);
 
   return [history, save];
 }
+
 const COMMANDS = {
   help: () => ({
     type: 'list',
     lines: [
       { text: '// AVAILABLE COMMANDS', cls: 'cyan' },
-      { text: '─────────────────────────────────────', cls: 'dim' },
+      { text: '──────────────────────────────────────────', cls: 'dim' },
+      { text: 'neofetch     → system & engineer profile card', cls: 'cyan' },
       { text: 'about        → info about me', cls: '' },
-      { text: 'skills       → tech stack', cls: '' },
-      { text: 'experience   → work history', cls: '' },
+      { text: 'skills       → tech stack & cloud tools', cls: '' },
+      { text: 'projects     → AWS & homelab projects', cls: '' },
+      { text: 'experience   → work history @ Forvia', cls: '' },
       { text: 'education    → academic background', cls: '' },
+      { text: 'certs        → certificates & courses', cls: '' },
       { text: 'contact      → how to reach me', cls: '' },
-      { text: 'cv           → open CV modal', cls: '' },
-      { text: 'hire me      → hire me', cls: '' },
-      { text: 'whoami       → identify current user', cls: '' },
-      { text: 'ping         → test connection', cls: '' },
-      { text: 'ls           → list directories', cls: '' },
-      { text: 'clear        → clear terminal', cls: '' },
-      { text: '─────────────────────────────────────', cls: 'dim' },
-      { text: '// try something unexpected...', cls: 'dim' },
+      { text: 'cv           → open CV PDF modal', cls: '' },
+      { text: 'play         → launch 3D NET_CITADEL mini-game', cls: 'magenta' },
+      { text: 'mail         → open 3D Mailbox & SMTP protocol tracer', cls: 'magenta' },
+      { text: 'safe         → toggle anti-flicker / epilepsy safe mode', cls: 'cyan' },
+      { text: 'ping         → test connection latency', cls: '' },
+      { text: 'hire me      → initiate direct message', cls: 'magenta' },
+      { text: 'whoami / ls  → identify user / list dirs', cls: '' },
+      { text: 'clear / exit → clear or close terminal', cls: '' },
+      { text: '──────────────────────────────────────────', cls: 'dim' },
+      { text: '// tip: click any command chip below or press TAB', cls: 'dim' },
+    ],
+  }),
+
+  neofetch: () => ({
+    type: 'list',
+    lines: [
+      { text: '   ▄▄▄▄▄  ▄▄   ▄▄   DAMIAN@CORE_v3.0', cls: 'cyan' },
+      { text: '  ██   ██ ███ ███   ──────────────────────────────', cls: 'cyan' },
+      { text: '  ██   ██ ██ █ ██   ROLE     IT Engineer · Net & Cyber', cls: '' },
+      { text: '  ██▄▄▄██ ██   ██   COMPANY  Forvia S.A. (Wałbrzych)', cls: '' },
+      { text: '  ██   ██ ██   ██   CLUSTER  8× VMware ESXi · 600+ Users', cls: '' },
+      { text: '   ▀▀▀▀▀  ▀▀   ▀▀   NETWORK  Cisco IOS → Siemens Scalance', cls: '' },
+      { text: '   [ FIREWALL  ]    CLOUD    AWS · Terraform · Ansible', cls: 'magenta' },
+      { text: '   [ CYBER_OS  ]    CERTS    CCNA · AWS SAA-C03 (WIP)', cls: 'cyan' },
+      { text: '                    STATUS   Open to Network / Cloud / DevOps', cls: 'magenta' },
     ],
   }),
 
@@ -50,16 +81,13 @@ const COMMANDS = {
     type: 'list',
     lines: [
       { text: '// INTERNAL_LOGS // DAMIAN_FILIPIAK', cls: 'cyan' },
-      { text: '─────────────────────────────────────', cls: 'dim' },
-      { text: 'Junior IT Specialist @ Forvia Poland', cls: '' },
-      { text: 'Location: Wałbrzych, PL', cls: '' },
+      { text: '──────────────────────────────────────────', cls: 'dim' },
+      { text: 'Junior IT Specialist @ Forvia S.A., Wałbrzych PL', cls: '' },
+      { text: 'Maintaining production & office IT infrastructure (~600 users).', cls: '' },
+      { text: 'Daily work: LAN/VLAN, 8× ESXi, AD, Commvault, Grafana, Checkmk.', cls: '' },
+      { text: 'Goal: Network Engineer / Cloud / DevOps.', cls: 'cyan' },
       { text: '', cls: '' },
-      { text: 'I maintain local production & office IT infrastructure.', cls: '' },
-      { text: 'Daily work: LAN/VLAN, VMware, AD, Commvault, Grafana.', cls: '' },
-      { text: 'Goal: Network Engineer / DevOps.', cls: '' },
-      { text: '', cls: '' },
-      { text: 'Passions: music, snowboarding, web engineering,', cls: 'magenta' },
-      { text: '          football, computer games.', cls: 'magenta' },
+      { text: 'Passions: music, snowboarding, web engineering, esports, football.', cls: 'magenta' },
     ],
   }),
 
@@ -67,16 +95,26 @@ const COMMANDS = {
     type: 'list',
     lines: [
       { text: '// TECH_STACK // LOADED', cls: 'cyan' },
-      { text: '─────────────────────────────────────', cls: 'dim' },
-      { text: 'NETWORKS     Cisco IOS · Siemens Scalance · VLAN', cls: 'cyan' },
-      { text: '             NAT · DHCP · pfSense', cls: 'cyan' },
-      { text: 'VIRTUALISE   VMware vSphere · Lenovo XClarity', cls: 'magenta' },
-      { text: 'SYSTEMS      Windows Server · Active Directory · SAP MII', cls: '' },
-      { text: 'MONITORING   Grafana · Hydra', cls: 'cyan' },
-      { text: 'BACKUP       Commvault', cls: '' },
-      { text: 'WEB          HTML · CSS · JavaScript · React · Vite', cls: 'magenta' },
-      { text: 'CONTAINERS   Docker · Kubernetes (k3s)', cls: 'cyan' },
-      { text: 'SECURITY     pfSense · AD RBAC · GPO · AGDLP', cls: 'magenta' },
+      { text: '──────────────────────────────────────────', cls: 'dim' },
+      { text: 'NETWORKS     Cisco IOS · Siemens Scalance · VLAN · NAT · DHCP · pfSense', cls: 'cyan' },
+      { text: 'VIRTUALISE   VMware vSphere (8× ESXi) · Lenovo XClarity · HA/Failover', cls: 'magenta' },
+      { text: 'SYSTEMS      Windows Server · Active Directory · SAP MII · Linux CLI', cls: '' },
+      { text: 'CLOUD / IAC  AWS (VPC/ECS/OIDC) · Terraform · Ansible Vault · Docker · k3s', cls: 'cyan' },
+      { text: 'MONITORING   Grafana · Checkmk · Prometheus · Hydra (KPI > 95%)', cls: 'magenta' },
+      { text: 'BACKUP       Commvault · LTO Tape Libraries', cls: '' },
+      { text: 'WEB          HTML · CSS · JavaScript · React · Vite · Three.js', cls: 'cyan' },
+    ],
+  }),
+
+  projects: () => ({
+    type: 'list',
+    lines: [
+      { text: '// PROJECTS_&_LABS', cls: 'cyan' },
+      { text: '──────────────────────────────────────────', cls: 'dim' },
+      { text: '01. AWS Cloud Infrastructure & GitOps (Lab/PoC)', cls: 'cyan' },
+      { text: '    → Terraform VPC/ECS/VPN, AWS OIDC, Ansible Vault, Samba4 AD DC', cls: '' },
+      { text: '02. Homelab & Local Infrastructure', cls: 'cyan' },
+      { text: '    → pfSense firewall, VLAN segmentation, AD GPO/RBAC, Docker/k3s, Grafana', cls: '' },
     ],
   }),
 
@@ -84,17 +122,15 @@ const COMMANDS = {
     type: 'list',
     lines: [
       { text: '// WORK_HISTORY', cls: 'cyan' },
-      { text: '─────────────────────────────────────', cls: 'dim' },
-      { text: 'Junior IT Specialist', cls: 'cyan' },
-      { text: 'Forvia S.A. · March 2025 – present', cls: 'dim' },
-      { text: '→ Local IT infrastructure management', cls: '' },
-      { text: '→ Network/server monitoring (Hydra + Grafana)', cls: '' },
-      { text: '→ VMware vSphere, Lenovo XClarity', cls: '' },
+      { text: '──────────────────────────────────────────', cls: 'dim' },
+      { text: 'Junior IT Specialist · Forvia S.A. (03.2025 – present)', cls: 'cyan' },
+      { text: '→ Local IT infrastructure support (~600 users, ~650 endpoints)', cls: '' },
+      { text: '→ Network/server monitoring (Hydra + Grafana + Checkmk, KPI > 95%)', cls: '' },
+      { text: '→ 8× VMware ESXi hosts, vSphere HA/Failover, Lenovo XClarity', cls: '' },
       { text: '→ LAN/VLAN migration: Cisco IE → Siemens Scalance', cls: '' },
-      { text: '→ Active Directory, SAP MII, Commvault', cls: '' },
+      { text: '→ Active Directory, SAP MII, Commvault + LTO tape libraries', cls: '' },
       { text: '', cls: '' },
-      { text: 'Junior Process Engineer', cls: 'magenta' },
-      { text: 'Forvia S.A. · June 2023 – March 2025', cls: 'dim' },
+      { text: 'Junior Process Engineer · Forvia S.A. (06.2023 – 03.2025)', cls: 'magenta' },
     ],
   }),
 
@@ -102,15 +138,24 @@ const COMMANDS = {
     type: 'list',
     lines: [
       { text: '// EDUCATION_MODULE', cls: 'cyan' },
-      { text: '─────────────────────────────────────', cls: 'dim' },
+      { text: '──────────────────────────────────────────', cls: 'dim' },
       { text: 'Master’s Studies · Computer Science', cls: 'cyan' },
-      { text: 'Cloud Solutions Outsourcing', cls: '' },
-      { text: 'WSB Merito Poznań · 10.2026 – present', cls: 'dim' },
+      { text: 'Cloud Solutions Outsourcing · WSB Merito Poznań (10.2026 – present)', cls: '' },
       { text: '', cls: '' },
       { text: 'Bachelor of Engineering · Computer Science', cls: 'cyan' },
       { text: 'Cybersecurity & Computer Networks', cls: '' },
-      { text: 'Akademia Techniczno-Artystyczna, Wydział Wrocławska Akademia Biznesu', cls: 'dim' },
-      { text: '10.2022 – 07.2026', cls: 'dim' },
+      { text: 'Akademia Techniczno-Artystyczna (WAB Wrocław) · 10.2022 – 07.2026', cls: 'dim' },
+    ],
+  }),
+
+  certs: () => ({
+    type: 'list',
+    lines: [
+      { text: '// CERTIFICATES_&_COURSES', cls: 'cyan' },
+      { text: '──────────────────────────────────────────', cls: 'dim' },
+      { text: '[ 01/2025 ] Cisco Networking Academy: CCNA — Introduction to Networks', cls: 'cyan' },
+      { text: '[ WIP     ] AWS Certified Solutions Architect Associate (SAA-C03)', cls: 'magenta' },
+      { text: '[ WIP     ] Complete Linux Training Course (Udemy)', cls: 'magenta' },
     ],
   }),
 
@@ -118,7 +163,7 @@ const COMMANDS = {
     type: 'list',
     lines: [
       { text: '// CONTACT_MODULE // ONLINE', cls: 'cyan' },
-      { text: '─────────────────────────────────────', cls: 'dim' },
+      { text: '──────────────────────────────────────────', cls: 'dim' },
       { text: '✉  damian.filipiak02@gmail.com', cls: '' },
       { text: '☎  +48 780 127 927', cls: '' },
       { text: '⌥  github.com/damianfilipiak', cls: 'cyan' },
@@ -130,10 +175,10 @@ const COMMANDS = {
     type: 'list',
     lines: [
       { text: 'DAMIAN_FILIPIAK', cls: 'cyan' },
-      { text: 'ROLE    → B. Eng Computer Science, Junior IT Specialist', cls: '' },
+      { text: 'ROLE    → B.Eng Computer Science, Junior IT Specialist', cls: '' },
       { text: 'COMPANY → Forvia S.A.', cls: '' },
       { text: 'LOC     → Wałbrzych, PL', cls: '' },
-      { text: 'STATUS  → open to opportunities', cls: 'magenta' },
+      { text: 'STATUS  → open to Network / Cloud / DevOps opportunities', cls: 'magenta' },
     ],
   }),
 
@@ -145,27 +190,47 @@ const COMMANDS = {
       { text: 'Reply: bytes=64 time=1ms TTL=64', cls: 'cyan' },
       { text: 'Reply: bytes=64 time=2ms TTL=64', cls: 'cyan' },
       { text: 'Reply: bytes=64 time=1ms TTL=64', cls: 'cyan' },
-      { text: '─────────────────────────────────────', cls: 'dim' },
+      { text: '──────────────────────────────────────────', cls: 'dim' },
       { text: 'Packets: Sent=4 Received=4 Lost=0 (0% loss)', cls: '' },
       { text: 'min=1ms avg=1ms max=2ms', cls: 'magenta' },
-      { text: '', cls: '' },
-      { text: '// connection established. hire me.', cls: 'dim' },
     ],
   }),
 
   ls: () => ({
     type: 'list',
     lines: [
-      { text: 'total 6 directories', cls: 'dim' },
+      { text: 'total 6 entries', cls: 'dim' },
+      { text: 'drwxr-xr-x  projects/', cls: 'cyan' },
       { text: 'drwxr-xr-x  skills/', cls: 'cyan' },
       { text: 'drwxr-xr-x  experience/', cls: 'cyan' },
       { text: 'drwxr-xr-x  education/', cls: 'cyan' },
       { text: 'drwxr-xr-x  contact/', cls: 'cyan' },
-      { text: 'drwx------  secrets/    [PERMISSION DENIED]', cls: 'magenta' },
+      { text: '-r--------  .classified.enc   [HINT: run `decrypt` or `cat .classified.enc`]', cls: 'magenta' },
     ],
   }),
 
   cv: () => ({ type: 'cv' }),
+  play: () => ({ type: 'play' }),
+  explore: () => ({ type: 'play' }),
+  mail: () => ({ type: 'mail' }),
+  smtp: () => ({ type: 'mail' }),
+  decrypt: () => ({
+    type: 'list',
+    lines: [
+      { text: '// DECRYPTING .classified.enc...', cls: 'cyan' },
+      { text: '──────────────────────────────────────────', cls: 'dim' },
+      { text: 'EASTER_EGG_UNLOCKED // HIDDEN CAREER TRACK', cls: 'magenta' },
+      { text: 'Public CV: Network Engineer · Cloud · DevOps.', cls: '' },
+      { text: 'Hidden signal: Also interested in DevSecOps & Cybersecurity.', cls: 'cyan' },
+      { text: '──────────────────────────────────────────', cls: 'dim' },
+    ],
+  }),
+  'cat .classified.enc': () => COMMANDS.decrypt(),
+  'cat classified': () => COMMANDS.decrypt(),
+  devsecops: () => COMMANDS.decrypt(),
+  cybersec: () => COMMANDS.decrypt(),
+  safe: () => ({ type: 'safe' }),
+  safemode: () => ({ type: 'safe' }),
 
   'sudo rm -rf /': () => ({
     type: 'list',
@@ -192,51 +257,33 @@ const COMMANDS = {
 
   uname: () => ({
     type: 'list',
-    lines: [{ text: 'CORE_v3.0 // DAMIAN_FILIPIAK_OS // x86_64', cls: 'cyan' }],
+    lines: [{ text: 'CORE_v3.0 // DAMIAN_FILIPIAK_OS // SEC_KERNEL', cls: 'cyan' }],
   }),
-
-  matrix: () => ({ type: 'matrix' }),
 
   'hire me': () => ({ type: 'hire' }),
   hireme: () => ({ type: 'hire' }),
-
   exit: () => ({ type: 'exit' }),
   quit: () => ({ type: 'exit' }),
   close: () => ({ type: 'exit' }),
   clear: () => ({ type: 'clear' }),
   cls: () => ({ type: 'clear' }),
-
   '': () => ({ type: 'empty' }),
 };
 
-function MatrixRain({ onDone }) {
-  const canvasRef = useRef(null);
-  useEffect(() => {
-    const canvas = canvasRef.current;
-    if (!canvas) return;
-    const ctx = canvas.getContext('2d');
-    canvas.width = canvas.offsetWidth;
-    canvas.height = canvas.offsetHeight;
-    const cols = Math.floor(canvas.width / 14);
-    const drops = Array(cols).fill(1);
-    const chars = 'アイウエオカキクケコサシスセソタチツテトナニヌネノ0123456789ABCDEF';
-    const interval = setInterval(() => {
-      ctx.fillStyle = 'rgba(0,0,0,0.05)';
-      ctx.fillRect(0, 0, canvas.width, canvas.height);
-      ctx.fillStyle = '#00e5ff';
-      ctx.font = '13px monospace';
-      drops.forEach((y, i) => {
-        const char = chars[Math.floor(Math.random() * chars.length)];
-        ctx.fillText(char, i * 14, y * 14);
-        if (y * 14 > canvas.height && Math.random() > 0.975) drops[i] = 0;
-        drops[i]++;
-      });
-    }, 40);
-    const timeout = setTimeout(() => { clearInterval(interval); onDone(); }, 3000);
-    return () => { clearInterval(interval); clearTimeout(timeout); };
-  }, [onDone]);
-  return <canvas ref={canvasRef} style={{ width: '100%', height: '160px', display: 'block' }} />;
-}
+const QUICK_CHIPS = [
+  'help',
+  'play',
+  'mail',
+  'neofetch',
+  'about',
+  'skills',
+  'projects',
+  'experience',
+  'certs',
+  'ls',
+  'ping',
+  'hire me',
+];
 
 function HireProtocol({ onDone }) {
   const [step, setStep] = useState('email');
@@ -254,7 +301,7 @@ function HireProtocol({ onDone }) {
       onDone();
       return;
     }
-    
+
     if (e.key === 'Enter') {
       if (step === 'email') {
         if (!email.includes('@')) {
@@ -266,31 +313,31 @@ function HireProtocol({ onDone }) {
       } else if (step === 'message') {
         if (message.trim().length < 2) return;
         setStep('sending');
-        
+
         try {
           const res = await fetch('https://formspree.io/f/xeelqkrz', {
             method: 'POST',
             headers: {
               'Content-Type': 'application/json',
-              'Accept': 'application/json'
+              Accept: 'application/json',
             },
-            body: JSON.stringify({ 
-              email: email, 
-              message: message,
+            body: JSON.stringify({
+              email,
+              message,
               _gotcha: '',
-              _subject: 'Wiadomość z Terminala (Hire Me)' 
-            })
+              _subject: 'Wiadomość z Terminala (Hire Me)',
+            }),
           });
-          
+
           if (res.ok) {
             setStatus('Transmission successful. I will contact you soon.');
           } else {
             setStatus('Transmission failed. Server rejected the request.');
           }
-        } catch (error) {
+        } catch {
           setStatus('Network error. Transmission failed.');
         }
-        
+
         setStep('done');
         setTimeout(() => onDone(), 3000);
       }
@@ -299,25 +346,27 @@ function HireProtocol({ onDone }) {
 
   return (
     <div className="term-hire-module">
-      <div className="term-line" style={{ color: '#ff00f7' }}>// INITIATING SECURE HIRE PROTOCOL...</div>
-      <div className="term-line dim">Press ESC to abort.</div>
+      <div className="term-line" style={{ color: '#ff4764' }}>
+        // INITIATING SECURE HIRE PROTOCOL...
+      </div>
+      <div className="term-line t-dim">Press ESC to abort.</div>
       <br />
-    
+
       {step !== 'email' && (
         <div className="term-inputline">
-          <span className="term-prompt" style={{ color: '#00e5ff' }}>recruiter_email:~$</span>
+          <span className="term-prompt">recruiter_email:~$</span>
           <span className="term-inputecho">{email}</span>
         </div>
       )}
 
       {step === 'email' && (
         <div className="term-inputline">
-          <span className="term-prompt" style={{ color: '#00e5ff' }}>enter_your_email:~$</span>
+          <span className="term-prompt">enter_your_email:~$</span>
           <input
             ref={inputRef}
             className="term-input"
             value={email}
-            onChange={e => setEmail(e.target.value)}
+            onChange={(e) => setEmail(e.target.value)}
             onKeyDown={handleKeyDown}
             autoComplete="off"
             spellCheck={false}
@@ -328,19 +377,19 @@ function HireProtocol({ onDone }) {
 
       {(step === 'sending' || step === 'done') && (
         <div className="term-inputline">
-          <span className="term-prompt" style={{ color: '#00e5ff' }}>message_content:~$</span>
+          <span className="term-prompt">message_content:~$</span>
           <span className="term-inputecho">{message}</span>
         </div>
       )}
 
       {step === 'message' && (
         <div className="term-inputline">
-          <span className="term-prompt" style={{ color: '#00e5ff' }}>message_content:~$</span>
+          <span className="term-prompt">message_content:~$</span>
           <input
             ref={inputRef}
             className="term-input"
             value={message}
-            onChange={e => setMessage(e.target.value)}
+            onChange={(e) => setMessage(e.target.value)}
             onKeyDown={handleKeyDown}
             autoComplete="off"
             spellCheck={false}
@@ -349,19 +398,39 @@ function HireProtocol({ onDone }) {
         </div>
       )}
 
-      {status && <div className="term-line" style={{ color: step === 'done' ? '#00e5ff' : '#ff4466' }}>{status}</div>}
-      {step === 'sending' && <div className="term-line" style={{ color: '#ff00f7' }}>Encrypting and routing package...</div>}
+      {status && (
+        <div
+          className="term-line"
+          style={{ color: step === 'done' ? '#38e8ff' : '#ff4466' }}
+        >
+          {status}
+        </div>
+      )}
+      {step === 'sending' && (
+        <div className="term-line" style={{ color: '#ff4764' }}>
+          Encrypting and routing package...
+        </div>
+      )}
     </div>
   );
 }
 
-export default function Terminal({ onClose, onOpenCV }) {
+export default function Terminal({
+  onClose,
+  onOpenCV,
+  onOpenWorld,
+  safeMode = false,
+  onToggleSafeMode,
+}) {
   const [history, setHistory] = useState([
-    { type: 'output', lines: [
-      { text: 'CORE_v3.0 // DAMIAN_FILIPIAK_TERMINAL', cls: 'cyan' },
-      { text: 'Type `help` for available commands.', cls: 'dim' },
-      { text: '─────────────────────────────────────', cls: 'dim' },
-    ]},
+    {
+      type: 'output',
+      lines: [
+        { text: 'CORE_v3.0 // DAMIAN_FILIPIAK_TERMINAL', cls: 'cyan' },
+        { text: 'Type `help` or click any command chip below.', cls: 'dim' },
+        { text: '──────────────────────────────────────────', cls: 'dim' },
+      ],
+    },
   ]);
   const [input, setInput] = useState('');
   const [cmdHistory, setCmdHistory] = useCmdHistory();
@@ -369,27 +438,35 @@ export default function Terminal({ onClose, onOpenCV }) {
   const [specialOutput, setSpecialOutput] = useState(null);
   const inputRef = useRef(null);
   const bottomRef = useRef(null);
-
-
   const konamiRef = useRef([]);
-  const KONAMI = ['ArrowUp','ArrowUp','ArrowDown','ArrowDown','ArrowLeft','ArrowRight','ArrowLeft','ArrowRight','b','a'];
 
   useEffect(() => {
+    const KONAMI = [
+      'ArrowUp',
+      'ArrowUp',
+      'ArrowDown',
+      'ArrowDown',
+      'ArrowLeft',
+      'ArrowRight',
+      'ArrowLeft',
+      'ArrowRight',
+      'b',
+      'a',
+    ];
     const handler = (e) => {
       konamiRef.current = [...konamiRef.current, e.key].slice(-10);
       if (konamiRef.current.join(',') === KONAMI.join(',')) {
-        setHistory(prev => [...prev,
+        setHistory((prev) => [
+          ...prev,
           { type: 'input', text: '// KONAMI CODE DETECTED' },
-          { type: 'output', lines: [
-            { text: '🎮 CHEAT CODE ACTIVATED', cls: 'cyan' },
-            { text: '', cls: '' },
-            { text: '↑↑↓↓←→←→BA', cls: 'magenta' },
-            { text: '', cls: '' },
-            { text: 'You found the secret.', cls: '' },
-            { text: 'There is no prize. Only respect.', cls: 'dim' },
-            { text: '', cls: '' },
-            { text: '// now go hire me', cls: 'magenta' },
-          ]},
+          {
+            type: 'output',
+            lines: [
+              { text: 'CHEAT CODE ACTIVATED // ↑↑↓↓←→←→BA', cls: 'cyan' },
+              { text: 'You found the secret. Only respect.', cls: 'dim' },
+              { text: '// now go hire me', cls: 'magenta' },
+            ],
+          },
         ]);
         konamiRef.current = [];
       }
@@ -399,68 +476,95 @@ export default function Terminal({ onClose, onOpenCV }) {
   }, []);
 
   useEffect(() => {
-  if (!specialOutput) return;
-  const interval = setInterval(() => {
-    bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
-  }, 300);
-  return () => clearInterval(interval);
-}, [specialOutput]);
+    bottomRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' });
+  }, [history, specialOutput]);
 
   useEffect(() => {
     inputRef.current?.focus();
   }, []);
 
-  const handleClose = useCallback(() => { onClose(); }, [onClose]);
+  const handleClose = useCallback(() => {
+    onClose();
+  }, [onClose]);
 
-  const runCommand = useCallback((raw) => {
-    const cmd = raw.trim().toLowerCase();
-    setCmdHistory(prev => cmd ? [raw, ...prev].slice(0, 50) : prev);
-    setCmdIndex(-1);
+  const runCommand = useCallback(
+    (raw) => {
+      const cmd = raw.trim().toLowerCase();
+      setCmdHistory((prev) => (cmd ? [raw, ...prev].slice(0, 50) : prev));
+      setCmdIndex(-1);
 
-    setHistory(prev => [...prev, { type: 'input', text: raw || ' ' }]);
+      setHistory((prev) => [...prev, { type: 'input', text: raw || ' ' }]);
+      if (!cmd) return;
 
-    if (!cmd) return;
+      const handler = COMMANDS[cmd];
+      if (!handler) {
+        setHistory((prev) => [
+          ...prev,
+          {
+            type: 'output',
+            lines: [{ text: `command not found: ${cmd}. Type \`help\`.`, cls: 'err' }],
+          },
+        ]);
+        return;
+      }
 
-    const handler = COMMANDS[cmd];
+      const result = handler();
 
-    if (!handler) {
-      setHistory(prev => [...prev, {
-        type: 'output',
-        lines: [{ text: `command not found: ${cmd}. Type \`help\`.`, cls: 'err' }],
-      }]);
-      return;
-    }
+      if (result.type === 'exit') {
+        handleClose();
+        return;
+      }
 
-    const result = handler();
+      if (result.type === 'cv') {
+        onOpenCV();
+        return;
+      }
 
-    if (result.type === 'exit') {
-      handleClose();
-      return;
-    }
+      if (result.type === 'play') {
+        if (onOpenWorld) onOpenWorld(false);
+        return;
+      }
 
-    if (result.type === 'cv') {
-      onOpenCV();
-      setHistory(prev => [...prev, {
-        type: 'output',
-        lines: [{ text: '// opening CV_MODULE...', cls: 'cyan' }],
-      }]);
-      return;
-    }
+      if (result.type === 'mail') {
+        if (onOpenWorld) onOpenWorld(true);
+        return;
+      }
 
-    if (result.type === 'clear') {
-       setHistory([]);
-      return;
-    }
+      if (result.type === 'safe') {
+        if (onToggleSafeMode) onToggleSafeMode();
+        setHistory((prev) => [
+          ...prev,
+          {
+            type: 'output',
+            lines: [
+              {
+                text: safeMode
+                  ? '// SAFE_MODE DISABLED // FULL VISUAL EFFECTS RESTORED'
+                  : '// SAFE_MODE ENABLED // FLICKER, GLITCH & STROBE EFFECTS DISABLED',
+                cls: 'cyan',
+              },
+            ],
+          },
+        ]);
+        return;
+      }
 
-    if (result.type === 'empty') return;
+      if (result.type === 'clear') {
+        setHistory([]);
+        return;
+      }
 
-    if (result.type === 'matrix' || result.type === 'hack' || result.type === 'hire') {
-      setSpecialOutput(result.type);
-      return;
-    }
+      if (result.type === 'empty') return;
 
-    setHistory(prev => [...prev, { type: 'output', lines: result.lines }]);
-  }, [handleClose, onOpenCV]);
+      if (result.type === 'hire') {
+        setSpecialOutput(result.type);
+        return;
+      }
+
+      setHistory((prev) => [...prev, { type: 'output', lines: result.lines }]);
+    },
+    [handleClose, onOpenCV, onOpenWorld, onToggleSafeMode, safeMode, setCmdHistory]
+  );
 
   const handleKeyDown = (e) => {
     if (e.key === 'Enter') {
@@ -484,66 +588,87 @@ export default function Terminal({ onClose, onOpenCV }) {
     } else if (e.key === 'Tab') {
       e.preventDefault();
       const partial = input.toLowerCase();
-      const match = Object.keys(COMMANDS).find(k => k.startsWith(partial) && k !== partial && k !== '');
+      const match = Object.keys(COMMANDS).find(
+        (k) => k.startsWith(partial) && k !== partial && k !== ''
+      );
       if (match) setInput(match);
     }
   };
 
   const specialDone = useCallback(() => {
     setSpecialOutput(null);
-    setHistory(prev => [...prev, {
-      type: 'output',
-      lines: [{ text: '// sequence complete', cls: 'dim' }],
-    }]);
-    inputRef.current?.focus();
+    setHistory((prev) => [
+      ...prev,
+      {
+        type: 'output',
+        lines: [{ text: '// sequence complete', cls: 'dim' }],
+      },
+    ]);
+    window.setTimeout(() => inputRef.current?.focus(), 40);
   }, []);
 
-  const clsMap = { cyan: '#00e5ff', magenta: '#ff00f7', dim: '#444', err: '#ff4466', default: '#d8d8d8', '': '#d8d8d8' };
+  const clsMap = {
+    cyan: '#ff526b',
+    magenta: '#ff964f',
+    dim: '#9a7a80',
+    err: '#ff1738',
+    default: '#ece6e7',
+    '': '#ece6e7',
+  };
+
+  const promptText = 'damian@core-sec:~$';
 
   return (
-    <div className="term-backdrop" onClick={handleClose}>
-      <div className="term-window" onClick={e => e.stopPropagation()}>
-
-        {/* Title bar */}
+    <div
+      className="term-backdrop term-blackwall"
+      onClick={handleClose}
+      role="dialog"
+      aria-modal="true"
+      aria-label="Console"
+    >
+      <div className="term-window" onClick={(e) => e.stopPropagation()}>
         <div className="term-titlebar">
-          <span className="term-title">CONSOLE // DAMIAN_FILIPIAK_OS</span>
+          <span className="term-title">SEC_CONSOLE // DAMIAN_FILIPIAK_OS</span>
           <div className="term-titlebar-right">
-            <span className="term-hint">ESC to close · TAB to autocomplete · ↑↓ history</span>
-            <button className="term-closebtn" onClick={handleClose}>[ CLOSE ]</button>
+            <span className="term-hint">ESC to close · TAB autocomplete · ↑↓ history</span>
+            <button type="button" className="term-closebtn" onClick={handleClose}>
+              [ CLOSE ]
+            </button>
           </div>
         </div>
 
-        {/* Output area */}
         <div className="term-output" onClick={() => inputRef.current?.focus()}>
           {history.map((entry, i) => (
-            <div key={i}>
+            <div key={i} className="term-entry">
               {entry.type === 'input' && (
                 <div className="term-inputline">
-                  <span className="term-prompt">damian@portfolio:~$</span>
+                  <span className="term-prompt">{promptText}</span>
                   <span className="term-inputecho">{entry.text}</span>
                 </div>
               )}
-              {entry.type === 'output' && entry.lines.map((line, j) => (
-                <div key={j} className="term-line" style={{ color: clsMap[line.cls] || '#d8d8d8' }}>
-                  {line.text || '\u00A0'}
-                </div>
-              ))}
+              {entry.type === 'output' &&
+                entry.lines.map((line, j) => (
+                  <div
+                    key={j}
+                    className="term-line"
+                    style={{ color: clsMap[line.cls] || '#e6e6e6' }}
+                  >
+                    {line.text || '\u00A0'}
+                  </div>
+                ))}
             </div>
           ))}
 
-          {/* Special animations */}
-          {specialOutput === 'matrix' && <MatrixRain onDone={specialDone} />}
           {specialOutput === 'hire' && <HireProtocol onDone={specialDone} />}
 
-          {/* Input line */}
           {!specialOutput && (
             <div className="term-inputline">
-              <span className="term-prompt">damian@portfolio:~$</span>
+              <span className="term-prompt">{promptText}</span>
               <input
                 ref={inputRef}
                 className="term-input"
                 value={input}
-                onChange={e => setInput(e.target.value)}
+                onChange={(e) => setInput(e.target.value)}
                 onKeyDown={handleKeyDown}
                 spellCheck={false}
                 autoComplete="off"
@@ -557,6 +682,24 @@ export default function Terminal({ onClose, onOpenCV }) {
 
           <div ref={bottomRef} />
         </div>
+
+        {!specialOutput && (
+          <div className="term-chips">
+            {QUICK_CHIPS.map((cmd) => (
+              <button
+                key={cmd}
+                type="button"
+                className="term-chip"
+                onClick={() => {
+                  runCommand(cmd);
+                  inputRef.current?.focus();
+                }}
+              >
+                {cmd}
+              </button>
+            ))}
+          </div>
+        )}
       </div>
     </div>
   );
