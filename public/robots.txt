@@ -1,2 +1,4 @@
 User-agent: *
 Allow: /
+
+Sitemap: https://damianfilipiak.vercel.app/sitemap.xml
