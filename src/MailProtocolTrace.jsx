@@ -132,6 +132,7 @@ export default function MailProtocolTrace({
   const [email, setEmail] = useState('');
   const [subject, setSubject] = useState('');
   const [message, setMessage] = useState('');
+  const [honeypot, setHoneypot] = useState('');
   const [formError, setFormError] = useState('');
 
   const [isSimulation, setIsSimulation] = useState(false);
@@ -142,6 +143,7 @@ export default function MailProtocolTrace({
 
   const logBottomRef = useRef(null);
   const timersRef = useRef([]);
+  const lastRealSendRef = useRef(0);
 
   const payloadBytes = useMemo(() => {
     const combined = `${email}|${subject}|${message}`;
@@ -239,6 +241,22 @@ export default function MailProtocolTrace({
       setFormError('EMPTY_PAYLOAD // WRITE A MESSAGE BEFORE DISPATCH');
       return;
     }
+
+    // Bot honeypot trap — silently drop automated spam
+    if (honeypot.trim() !== '') {
+      setFormError('');
+      setDeliveryStatus('sent');
+      setDeliveryMessage('250 2.0.0 OK // MAIL DELIVERED TO DAMIAN FILIPIAK');
+      startTraceAnimation(false);
+      return;
+    }
+
+    const now = Date.now();
+    if (now - lastRealSendRef.current < 15000) {
+      setFormError('RATE_LIMITED // WAIT 15s BEFORE SENDING ANOTHER REAL MAIL');
+      return;
+    }
+    lastRealSendRef.current = now;
 
     setFormError('');
     setDeliveryStatus('sending');
@@ -347,6 +365,16 @@ export default function MailProtocolTrace({
             </div>
 
             <form className="mpt-form" onSubmit={handleRealSubmit} noValidate>
+              <input
+                type="text"
+                name="_gotcha"
+                value={honeypot}
+                onChange={(e) => setHoneypot(e.target.value)}
+                style={{ display: 'none' }}
+                tabIndex={-1}
+                autoComplete="off"
+                aria-hidden="true"
+              />
               <div className="mpt-field-row">
                 <label className="mpt-field">
                   <span className="mpt-label">RCPT_TO (DESTINATION)</span>
@@ -365,6 +393,7 @@ export default function MailProtocolTrace({
                     onChange={(e) => setEmail(e.target.value)}
                     placeholder="you@domain.com"
                     className="mpt-input"
+                    maxLength={120}
                     required
                     autoFocus
                   />
@@ -379,6 +408,7 @@ export default function MailProtocolTrace({
                   onChange={(e) => setSubject(e.target.value)}
                   placeholder="Network / Cloud / DevOps opportunity"
                   className="mpt-input"
+                  maxLength={120}
                 />
               </label>
 
@@ -390,6 +420,7 @@ export default function MailProtocolTrace({
                   placeholder="Write a message to Damian — after clicking Send you can watch or skip the live network protocol trace..."
                   className="mpt-textarea"
                   rows={4}
+                  maxLength={2000}
                   required
                 />
               </label>

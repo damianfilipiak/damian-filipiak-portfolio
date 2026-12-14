@@ -104,6 +104,7 @@ function App() {
   const [formState, setFormState] = useState({ status: 'idle', message: '' });
 
   const blackwallAudioRef = useRef(null);
+  const lastFormSubmitRef = useRef(0);
 
   useEffect(() => {
     const bwAudio = new BlackwallAudioEngine();
@@ -169,6 +170,24 @@ function App() {
     e.preventDefault();
     const form = e.currentTarget;
     const formData = new FormData(form);
+
+    // Bot honeypot trap — silently drop automated spam without hitting Formspree
+    if (String(formData.get('_gotcha') || '').trim() !== '') {
+      form.reset();
+      setFormState({ status: 'success', message: 'TRANSMISSION_SENT // OK' });
+      return;
+    }
+
+    const now = Date.now();
+    if (now - lastFormSubmitRef.current < 15000) {
+      setFormState({
+        status: 'error',
+        message: 'RATE_LIMITED // WAIT 15s BEFORE SENDING AGAIN',
+      });
+      return;
+    }
+
+    lastFormSubmitRef.current = now;
     setFormState({ status: 'sending', message: 'TRANSMITTING_DATA...' });
 
     try {
@@ -350,9 +369,9 @@ function App() {
               className="mail-form"
               onSubmit={handleFormSubmit}
             >
-              <input type="text" name="_gotcha" style={{ display: 'none' }} tabIndex={-1} />
-              <input type="email" name="email" placeholder="YOUR_EMAIL" required />
-              <textarea name="message" placeholder="MESSAGE_CONTENT" required />
+              <input type="text" name="_gotcha" style={{ display: 'none' }} tabIndex={-1} autoComplete="off" />
+              <input type="email" name="email" placeholder="YOUR_EMAIL" maxLength={120} required />
+              <textarea name="message" placeholder="MESSAGE_CONTENT" maxLength={2000} required />
               <button type="submit" disabled={formState.status === 'sending'}>
                 {formState.status === 'sending' ? 'TRANSMITTING...' : 'SEND_TRANSMISSION_>'}
               </button>
